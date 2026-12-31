@@ -1,7 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { useState } from 'react';
 import { AirCargoTracking, OceanCargoTracking, CargoMode } from '../../lib/types';
 import { airCargoData } from '../../lib/data-air';
 import { oceanCargoData } from '../../lib/data-ocean';
@@ -40,15 +39,12 @@ export default function AdminPanel() {
   const loadAllData = async () => {
     setIsLoading(true);
 
-    // 1. Load Air
+    // 1. Load Air from Hostinger MySQL API
     try {
-      if (supabase) {
-        const { data, error } = await supabase.from('air_cargo_tracking').select('*').order('id');
-        if (!error && data && data.length > 0) {
-          setAirList(data.map((r: any) => ({ ...r, id: String(r.id) })));
-        } else {
-          setAirList(airCargoData);
-        }
+      const res = await fetch('/api/air', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        setAirList(Array.isArray(json.data) ? json.data : []);
       } else {
         setAirList(airCargoData);
       }
@@ -56,15 +52,12 @@ export default function AdminPanel() {
       setAirList(airCargoData);
     }
 
-    // 2. Load Ocean
+    // 2. Load Ocean from Hostinger MySQL API
     try {
-      if (supabase) {
-        const { data, error } = await supabase.from('ocean_cargo_tracking').select('*').order('id');
-        if (!error && data && data.length > 0) {
-          setOceanList(data.map((r: any) => ({ ...r, id: String(r.id) })));
-        } else {
-          setOceanList(oceanCargoData);
-        }
+      const res = await fetch('/api/ocean', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        setOceanList(Array.isArray(json.data) ? json.data : []);
       } else {
         setOceanList(oceanCargoData);
       }
@@ -149,16 +142,19 @@ export default function AdminPanel() {
           });
         }
 
-        if (supabase) {
-          setStatusMessage('Updating Supabase database...');
-          await supabase!.from('air_cargo_tracking').delete().gte('id', 0);
-          const dbRows = records.map(({ id, ...rest }) => rest);
-          const { error } = await supabase!.from('air_cargo_tracking').insert(dbRows);
-          if (error) console.warn('Supabase sync notice:', error.message);
+        setStatusMessage('Updating MySQL database...');
+        const res = await fetch('/api/air', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ replaceAll: true, records }),
+        });
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => ({}));
+          throw new Error(errJson.error || 'Failed to save to MySQL database');
         }
 
-        setAirList(records);
-        setStatusMessage(`Successfully imported ${records.length} Air Cargo records.`);
+        await loadAllData();
+        setStatusMessage(`Successfully imported ${records.length} Air Cargo records to MySQL.`);
       } catch (err: any) {
         setStatusMessage('Error: ' + err.message);
       }
@@ -196,37 +192,37 @@ export default function AdminPanel() {
       search_text: [airForm.hawb, airForm.mawb_bl, airForm.po, airForm.shipper, airForm.consignee].join(' ').toUpperCase()
     };
 
-    if (supabase) {
-      try {
-        const { id, ...payload } = record;
-        if (airForm.id) {
-          await supabase!.from('air_cargo_tracking').update(payload).eq('id', airForm.id);
-        } else {
-          await supabase!.from('air_cargo_tracking').insert(payload);
-        }
-      } catch (e) {
-        console.warn(e);
+    try {
+      const res = await fetch('/api/air', {
+        method: airForm.id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(record),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Failed to save Air Cargo record');
       }
+      await loadAllData();
+      setIsAirModalOpen(false);
+    } catch (err: any) {
+      alert('Database Error: ' + err.message);
+    } finally {
+      setIsLoading(false);
     }
-
-    setAirList((prev) =>
-      airForm.id ? prev.map((item) => (item.id === airForm.id ? record : item)) : [record, ...prev]
-    );
-
-    setIsAirModalOpen(false);
-    setIsLoading(false);
   };
 
   const handleDeleteAir = async (id: string, hawb: string) => {
     if (!confirm(`Delete Air HAWB ${hawb}?`)) return;
-    if (supabase) {
-      try {
-        await supabase!.from('air_cargo_tracking').delete().eq('id', id);
-      } catch (e) {
-        console.warn(e);
+    try {
+      const res = await fetch(`/api/air?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Failed to delete record');
       }
+      setAirList((prev) => prev.filter((item) => item.id !== id));
+    } catch (err: any) {
+      alert('Database Error: ' + err.message);
     }
-    setAirList((prev) => prev.filter((item) => item.id !== id));
   };
 
   // ================= OCEAN CARGO CRUD & EXCEL =================
@@ -299,16 +295,19 @@ export default function AdminPanel() {
           });
         }
 
-        if (supabase) {
-          setStatusMessage('Updating Supabase database...');
-          await supabase!.from('ocean_cargo_tracking').delete().gte('id', 0);
-          const dbRows = records.map(({ id, ...rest }) => rest);
-          const { error } = await supabase!.from('ocean_cargo_tracking').insert(dbRows);
-          if (error) console.warn('Supabase sync notice:', error.message);
+        setStatusMessage('Updating MySQL database...');
+        const res = await fetch('/api/ocean', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ replaceAll: true, records }),
+        });
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => ({}));
+          throw new Error(errJson.error || 'Failed to save to MySQL database');
         }
 
-        setOceanList(records);
-        setStatusMessage(`Successfully imported ${records.length} Ocean Cargo records.`);
+        await loadAllData();
+        setStatusMessage(`Successfully imported ${records.length} Ocean Cargo records to MySQL.`);
       } catch (err: any) {
         setStatusMessage('Error: ' + err.message);
       }
@@ -342,37 +341,37 @@ export default function AdminPanel() {
       search_text: [oceanForm.bl_no, oceanForm.po, oceanForm.shipper, oceanForm.consignee, oceanForm.vessel].join(' ').toUpperCase()
     };
 
-    if (supabase) {
-      try {
-        const { id, ...payload } = record;
-        if (oceanForm.id) {
-          await supabase!.from('ocean_cargo_tracking').update(payload).eq('id', oceanForm.id);
-        } else {
-          await supabase!.from('ocean_cargo_tracking').insert(payload);
-        }
-      } catch (e) {
-        console.warn(e);
+    try {
+      const res = await fetch('/api/ocean', {
+        method: oceanForm.id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(record),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Failed to save Ocean Cargo record');
       }
+      await loadAllData();
+      setIsOceanModalOpen(false);
+    } catch (err: any) {
+      alert('Database Error: ' + err.message);
+    } finally {
+      setIsLoading(false);
     }
-
-    setOceanList((prev) =>
-      oceanForm.id ? prev.map((item) => (item.id === oceanForm.id ? record : item)) : [record, ...prev]
-    );
-
-    setIsOceanModalOpen(false);
-    setIsLoading(false);
   };
 
   const handleDeleteOcean = async (id: string, bl: string) => {
     if (!confirm(`Delete Ocean B/L ${bl}?`)) return;
-    if (supabase) {
-      try {
-        await supabase!.from('ocean_cargo_tracking').delete().eq('id', id);
-      } catch (e) {
-        console.warn(e);
+    try {
+      const res = await fetch(`/api/ocean?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Failed to delete record');
       }
+      setOceanList((prev) => prev.filter((item) => item.id !== id));
+    } catch (err: any) {
+      alert('Database Error: ' + err.message);
     }
-    setOceanList((prev) => prev.filter((item) => item.id !== id));
   };
 
   // ================= LOGIN SCREEN =================
