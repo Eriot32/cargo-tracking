@@ -1,16 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPool } from '../../../lib/db';
+import { isAdminRequest } from '../../../lib/auth';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const bl = req.nextUrl.searchParams.get('bl')?.trim();
+  if (!bl && !isAdminRequest(req)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const pool = getPool();
   if (!pool) {
     return NextResponse.json({ error: 'DATABASE_URL not configured' }, { status: 503 });
   }
-
-  const bl = req.nextUrl.searchParams.get('bl')?.trim();
 
   try {
     if (bl) {
@@ -35,11 +39,15 @@ export async function GET(req: NextRequest) {
     });
   } catch (err: any) {
     console.error('GET /api/ocean error:', err);
-    return NextResponse.json({ error: err.message || 'Database error' }, { status: 500 });
+    return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
+  if (!isAdminRequest(req)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const pool = getPool();
   if (!pool) {
     return NextResponse.json({ error: 'DATABASE_URL not configured' }, { status: 503 });
@@ -97,11 +105,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, id: String(res.insertId) });
   } catch (err: any) {
     console.error('POST /api/ocean error:', err);
-    return NextResponse.json({ error: err.message || 'Database error' }, { status: 500 });
+    return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
 }
 
 export async function PUT(req: NextRequest) {
+  if (!isAdminRequest(req)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const pool = getPool();
   if (!pool) {
     return NextResponse.json({ error: 'DATABASE_URL not configured' }, { status: 503 });
@@ -109,8 +121,9 @@ export async function PUT(req: NextRequest) {
 
   try {
     const r = await req.json();
-    if (!r.id) {
-      return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+    const numericId = Number(r.id);
+    if (!r.id || !Number.isInteger(numericId) || numericId <= 0) {
+      return NextResponse.json({ error: 'Invalid or missing id' }, { status: 400 });
     }
     await pool.query(
       `UPDATE ocean_cargo_tracking SET
@@ -123,32 +136,37 @@ export async function PUT(req: NextRequest) {
         r.qty || '', r.gross_weight || '', r.pol || '', r.pod || '', r.bl_no || '',
         r.si_date || '', r.collection || '', r.departed || '', r.arrived || '',
         r.vessel || '', r.clearance_date || '', r.delivery_to_paiton || '',
-        r.search_text || '', Number(r.id),
+        r.search_text || '', numericId,
       ]
     );
     return NextResponse.json({ ok: true });
   } catch (err: any) {
     console.error('PUT /api/ocean error:', err);
-    return NextResponse.json({ error: err.message || 'Database error' }, { status: 500 });
+    return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!isAdminRequest(req)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const pool = getPool();
   if (!pool) {
     return NextResponse.json({ error: 'DATABASE_URL not configured' }, { status: 503 });
   }
 
   const id = req.nextUrl.searchParams.get('id');
-  if (!id) {
-    return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+  const numericId = Number(id);
+  if (!id || !Number.isInteger(numericId) || numericId <= 0) {
+    return NextResponse.json({ error: 'Invalid or missing id' }, { status: 400 });
   }
 
   try {
-    await pool.query('DELETE FROM ocean_cargo_tracking WHERE id = ?', [Number(id)]);
+    await pool.query('DELETE FROM ocean_cargo_tracking WHERE id = ?', [numericId]);
     return NextResponse.json({ ok: true });
   } catch (err: any) {
     console.error('DELETE /api/ocean error:', err);
-    return NextResponse.json({ error: err.message || 'Database error' }, { status: 500 });
+    return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
 }
