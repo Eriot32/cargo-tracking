@@ -400,7 +400,7 @@ export default function AdminPanel() {
             </button>
           </form>
           <div className="mt-6 pt-4 border-t border-slate-100">
-            <a href="/" className="text-xs font-bold text-slate-500 hover:text-amber-600 transition-colors">
+            <a href="/tracking" className="text-xs font-bold text-slate-500 hover:text-amber-600 transition-colors">
               Return to Tracking Portal
             </a>
           </div>
@@ -430,7 +430,7 @@ export default function AdminPanel() {
         </div>
         <div className="flex items-center gap-3">
           <a
-            href="/"
+            href="/tracking"
             className="text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 px-3.5 py-2 rounded-lg font-bold border border-slate-700 transition-colors"
           >
             Client Portal
