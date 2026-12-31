@@ -1,0 +1,183 @@
+<!-- Paste this inside Hostinger AI Builder -> Embed Code (replaces Track123) -->
+<div id="atn-track-widget" style="width:100%;max-width:600px;margin:0 auto;padding:20px 10px 14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:center;">
+  <style>
+    #atn-track-widget * { box-sizing: border-box; }
+    #atn-track-widget .atn-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+      padding: 7px;
+      border-radius: 9999px;
+      margin-bottom: 26px;
+      border: 1px solid #334155;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+      max-width: 100%;
+    }
+    #atn-track-widget .atn-tab {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 13px 26px;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    #atn-track-widget .atn-tab:hover {
+      color: #ffffff;
+    }
+    #atn-track-widget .atn-tab.active-air {
+      background: #fbbf24;
+      color: #0f172a;
+      box-shadow: 0 3px 10px rgba(251, 191, 36, 0.35);
+    }
+    #atn-track-widget .atn-tab.active-ocean {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+    }
+    #atn-track-widget .atn-input-wrap {
+      position: relative;
+      width: 100%;
+      margin-bottom: 18px;
+    }
+    #atn-track-widget .atn-icon {
+      position: absolute;
+      left: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      color: #64748b;
+      pointer-events: none;
+    }
+    #atn-track-widget .atn-input {
+      width: 100%;
+      padding: 18px 22px 18px 56px;
+      border-radius: 9999px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    #atn-track-widget .atn-input:focus {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.22);
+    }
+    #atn-track-widget.ocean-mode .atn-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+    }
+    #atn-track-widget .atn-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 18px 28px;
+      border-radius: 9999px;
+      border: none;
+      background: #fbbf24;
+      color: #0f172a;
+      font-size: 18px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+      box-shadow: 0 8px 22px rgba(251, 191, 36, 0.35);
+    }
+    #atn-track-widget .atn-btn:hover {
+      background: #f59e0b;
+      transform: translateY(-1px);
+    }
+    #atn-track-widget.ocean-mode .atn-btn {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35);
+    }
+    #atn-track-widget.ocean-mode .atn-btn:hover {
+      background: #1d4ed8;
+    }
+    @media (max-width: 480px) {
+      #atn-track-widget .atn-tab {
+        font-size: 13px;
+        padding: 10px 14px;
+      }
+      #atn-track-widget .atn-input {
+        padding: 15px 18px 15px 48px;
+        font-size: 15px;
+      }
+      #atn-track-widget .atn-btn {
+        padding: 15px 20px;
+        font-size: 16px;
+      }
+    }
+  </style>
+
+  <!-- Mode Tabs -->
+  <div class="atn-tabs" role="tablist">
+    <button type="button" id="atn-tab-air" class="atn-tab active-air" onclick="atnSetMode('air')">
+      Package / Air cargo
+    </button>
+    <button type="button" id="atn-tab-ocean" class="atn-tab" onclick="atnSetMode('ocean')">
+      Ocean cargo
+    </button>
+  </div>
+
+  <!-- Form passes mode & tracking number, then /tracking cleans URL immediately -->
+  <form id="atn-track-form" onsubmit="atnSubmitTracking(event)">
+    <div class="atn-input-wrap">
+      <svg class="atn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z" />
+      </svg>
+      <input
+        type="text"
+        id="atn-track-input"
+        class="atn-input"
+        placeholder="Enter tracking number"
+        autocomplete="off"
+      />
+    </div>
+
+    <button type="submit" class="atn-btn">
+      <span>Tracking</span>
+      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 12h14m-6-6l6 6-6 6" />
+      </svg>
+    </button>
+  </form>
+
+  <script>
+    var atnMode = 'air';
+    function atnSetMode(mode) {
+      atnMode = mode === 'ocean' ? 'ocean' : 'air';
+      var wrap = document.getElementById('atn-track-widget');
+      var airTab = document.getElementById('atn-tab-air');
+      var oceanTab = document.getElementById('atn-tab-ocean');
+      if (atnMode === 'ocean') {
+        wrap.classList.add('ocean-mode');
+        airTab.className = 'atn-tab';
+        oceanTab.className = 'atn-tab active-ocean';
+      } else {
+        wrap.classList.remove('ocean-mode');
+        airTab.className = 'atn-tab active-air';
+        oceanTab.className = 'atn-tab';
+      }
+    }
+    function atnSubmitTracking(e) {
+      if (e) e.preventDefault();
+      var input = document.getElementById('atn-track-input');
+      var q = input ? input.value.trim() : '';
+      var url = 'https://cargo.abhinayatransnuswantara.com/tracking/?mode=' + encodeURIComponent(atnMode);
+      if (q) {
+        url += '&q=' + encodeURIComponent(q);
+      }
+      window.open(url, '_top');
+    }
+  </script>
+</div>
