@@ -1,17 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { CargoMode } from '../lib/types';
 
 interface SearchBarProps {
   mode: CargoMode;
   onSearch: (query: string) => void;
   isLoading?: boolean;
+  initialQuery?: string;
 }
 
-export default function SearchBar({ mode, onSearch, isLoading }: SearchBarProps) {
-  const [query, setQuery] = useState('');
+export default function SearchBar({ mode, onSearch, isLoading, initialQuery = '' }: SearchBarProps) {
+  const [query, setQuery] = useState(initialQuery);
   const [isFocused, setIsFocused] = useState(false);
+
+  useEffect(() => {
+    if (initialQuery) {
+      setQuery(initialQuery);
+    }
+  }, [initialQuery]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

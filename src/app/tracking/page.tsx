@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import SearchBar from '../../components/SearchBar';
 import AirCargoCard from '../../components/AirCargoCard';
 import OceanCargoCard from '../../components/OceanCargoCard';
@@ -13,6 +13,46 @@ export default function TrackingPage() {
   const [oceanResult, setOceanResult] = useState<OceanCargoTracking | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [initialQuery, setInitialQuery] = useState('');
+
+  const runSearch = async (query: string, targetMode: CargoMode) => {
+    if (!query.trim()) return;
+
+    setIsSearching(true);
+    setHasSearched(true);
+
+    if (targetMode === 'air') {
+      const data = await getAirCargoByHawb(query);
+      setAirResult(data);
+      setOceanResult(null);
+    } else {
+      const data = await getOceanCargoByBL(query);
+      setOceanResult(data);
+      setAirResult(null);
+    }
+
+    setIsSearching(false);
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paramMode = params.get('mode');
+    const paramQuery = params.get('q')?.trim() || '';
+
+    const resolvedMode: CargoMode = paramMode === 'ocean' ? 'ocean' : 'air';
+    if (paramMode === 'ocean' || paramMode === 'air') {
+      setMode(resolvedMode);
+    }
+
+    if (paramQuery) {
+      setInitialQuery(paramQuery);
+      // Clean sensitive tracking number from the visible address bar immediately
+      window.history.replaceState({}, '', '/tracking');
+      runSearch(paramQuery, resolvedMode);
+    } else if (paramMode) {
+      window.history.replaceState({}, '', '/tracking');
+    }
+  }, []);
 
   const handleTabChange = (newMode: CargoMode) => {
     setMode(newMode);
@@ -22,20 +62,7 @@ export default function TrackingPage() {
   };
 
   const handleSearch = async (query: string) => {
-    if (!query.trim()) return;
-
-    setIsSearching(true);
-    setHasSearched(true);
-
-    if (mode === 'air') {
-      const data = await getAirCargoByHawb(query);
-      setAirResult(data);
-    } else {
-      const data = await getOceanCargoByBL(query);
-      setOceanResult(data);
-    }
-
-    setIsSearching(false);
+    await runSearch(query, mode);
   };
 
   return (
@@ -117,6 +144,7 @@ export default function TrackingPage() {
             mode={mode}
             onSearch={handleSearch}
             isLoading={isSearching}
+            initialQuery={initialQuery}
           />
         </div>
       </section>
